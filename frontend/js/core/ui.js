@@ -65,9 +65,49 @@
   }
   const effectiveTheme = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   function renderThemeBtn() { const b = $('#themeBtn'); if (b) { b.innerHTML = ico(effectiveTheme() === 'dark' ? 'sun' : 'moon'); b.title = effectiveTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'; } }
-  function toggleTheme() { const next = effectiveTheme() === 'dark' ? 'light' : 'dark'; store('cf_theme', next); applyTheme(next); renderThemeBtn(); }
+  /* Animated switch (light <-> dark, either way): a smooth cross-fade between the two themes.
+     Uses the View Transitions API where available, otherwise a colour fade.
+     A fade has no movement, so it plays even when the device is set to reduce motion. */
+  function setTheme(pref) {
+    const apply = () => { store('cf_theme', pref); applyTheme(pref); renderThemeBtn(); };
+    const spin = () => { const b = $('#themeBtn'); if (!b) return; b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); };
+    if (document.startViewTransition) {
+      document.startViewTransition(apply).ready.then(spin).catch(() => {});
+      return;
+    }
+    const root = document.documentElement;
+    root.classList.add('theme-fade');
+    apply(); spin();
+    setTimeout(() => root.classList.remove('theme-fade'), 500);
+  }
+  const toggleTheme = () => setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
+
+  /* ---------- side drawer (slides in from the right; Esc, backdrop or X closes it) */
+  function drawer(html, { title = '', icon = '' } = {}) {
+    const old = $('.drawer-back'); if (old) old.remove();
+    const back = document.createElement('div');
+    back.className = 'drawer-back';
+    back.innerHTML = `<aside class="drawer" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <header class="drawer-head">${icon ? `<span class="drawer-ic">${ico(icon)}</span>` : ''}<h2>${esc(title)}</h2><span class="spacer"></span><button class="icon-btn" type="button" data-close aria-label="Close">${ico('x')}</button></header>
+      <div class="drawer-body">${html}</div></aside>`;
+    document.body.appendChild(back);
+    const opener = document.activeElement;
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      if (back.classList.contains('closing')) return;
+      back.classList.add('closing');
+      const done = () => { back.remove(); if (opener && opener.isConnected && opener.focus) opener.focus(); };
+      back.addEventListener('animationend', (e) => { if (e.target === back.firstElementChild) done(); });
+      setTimeout(done, 400);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    back.addEventListener('click', (e) => { if (e.target === back || e.target.closest('[data-close]')) close(); });
+    const first = back.querySelector('[data-close]'); if (first) setTimeout(() => first.focus(), 30);
+    return { el: back.querySelector('.drawer-body'), close };
+  }
   applyTheme(store('cf_theme'));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderThemeBtn);
 
-  Object.assign(App, { toast, modal, confirmBox, busy, applyTheme, effectiveTheme, renderThemeBtn, toggleTheme });
+  Object.assign(App, { drawer, toast, modal, confirmBox, busy, applyTheme, effectiveTheme, renderThemeBtn, toggleTheme, setTheme });
 })();

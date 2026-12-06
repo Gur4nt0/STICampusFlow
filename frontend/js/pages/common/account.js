@@ -1,9 +1,11 @@
 /* ==========================================================================
-   pages/common/account.js — Account page (#/account): email notices, password, theme, pop-ups
+   pages/common/account.js — Account page (#/account): email notices, password,
+   theme, pop-ups, plus Gmail sending setup for the head registrar (merged from
+   the old #/r/email page, which redirects here).
    ========================================================================== */
 (function () {
   'use strict';
-  const { $, $$, esc, ico, toast, busy, S, frame, defineRoute } = App;
+  const { $, $$, esc, ico, toast, confirmBox, busy, S, frame, defineRoute } = App;
 
   /* ---- where email notices go: school Outlook address, a personal address, or nowhere */
   function drawNotify() {
@@ -88,13 +90,84 @@
     } catch (e) { toast(e.message, 'error'); }
   }
 
-  /* ================================================================ account */
-  defineRoute('/account', () => {
-    const main = frame('Account');
+  /* ---- Gmail sending setup (head registrar only) */
+  function renderEmailSetup(pane, st) {
+    if (!pane) return;
+    const draw = () => {
+      pane.innerHTML = !st
+        ? `<div class="note warn">${ico('alert')}<div>This page needs the real CampusFlow server. It is not available in the preview.</div></div>`
+        : `${st.connected
+            ? `<div class="note success">${ico('check')}<div><b>Connected.</b> Emails are sent from <b>${esc(st.user)}</b>.${st.switchedOff ? ' Email is switched off by the server setting EMAIL_NOTIFICATIONS=off.' : ''}</div></div>`
+            : `<div class="note info">${ico('info')}<div><b>Not connected yet.</b> Confirmation codes are not being emailed. Connect a Gmail account below.</div></div>`}
+          <section class="card stack">
+            <h3>${st.connected ? 'Change the Gmail account' : 'Connect a Gmail account'}</h3>
+            <p class="small muted" style="margin-top:-.4rem">The Gmail account CampusFlow uses to send confirmation codes and notices.</p>
+            <ol class="small" style="margin:0;padding-left:1.2rem;line-height:1.7">
+              <li>Open the Gmail account you want to send from and turn on <b>2-Step Verification</b> (Google Account, Security).</li>
+              <li>Open <a class="link-btn" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">Google App passwords</a>, create one named <b>CampusFlow</b>, and copy the 16-letter code.</li>
+              <li>Type the Gmail address and paste the code below. CampusFlow sends a test email first and only saves it if it works.</li>
+            </ol>
+            <form class="stack" id="mailForm" novalidate style="--gap:.8rem">
+              <div class="field"><label for="gm1">Gmail address</label><input class="input" id="gm1" type="email" autocomplete="off" placeholder="yourname@gmail.com" value="${esc(st.user)}" required></div>
+              <div class="field"><label for="gm2">App Password</label><input class="input" id="gm2" type="password" autocomplete="new-password" placeholder="abcd efgh ijkl mnop" required>
+                <span class="hint">This is the 16-letter App Password from Google, not your normal Gmail password. Spaces are fine.</span></div>
+              <div id="mailMsg" role="status"></div>
+              <div class="row"><button class="btn btn-primary" type="submit">Save and send test email</button></div>
+            </form>
+          </section>
+          ${st.connected ? `<section class="card stack"><h3>Check it again</h3>
+            <p class="small muted">Sends a test email using the saved account.</p>
+            <div class="row" style="gap:.5rem"><input class="input" id="gmTo" type="email" value="${esc(st.user)}" style="flex:1 1 220px" aria-label="Send the test to">
+              <button class="btn" id="mailTest">Send test email</button>
+              ${st.source === 'app' ? '<button class="btn btn-danger" id="mailOff">Disconnect</button>' : ''}</div></section>` : ''}
+          <p class="tiny muted">The App Password is stored encrypted on the server and is never shown again. You can revoke it any time in your Google account.</p>`;
+      if (!st) return;
+      const msg = (ok, text) => { $('#mailMsg', pane).innerHTML = `<div class="note ${ok ? 'success' : 'danger'}">${ico(ok ? 'check' : 'alert')}<div>${esc(text)}</div></div>`; };
+      const done = (r) => {
+        st = r;
+        S.cfg = Object.assign({}, S.cfg, { emailNotifications: r.connected && !r.switchedOff });
+        drawNotify();
+        const badge = $('.tab[data-tab="email"] .tab-count');
+        if (r && r.connected && badge) badge.remove();
+        if (r && !r.connected && !badge) { const tab = $('.tab[data-tab="email"]'); if (tab) tab.insertAdjacentHTML('beforeend', '<span class="tab-count">!</span>'); }
+      };
+      $('#mailForm', pane).onsubmit = (e) => {
+        e.preventDefault();
+        busy(e.currentTarget.querySelector('button[type=submit]'), async () => {
+          try {
+            const r = await API.post('/api/admin/email', { user: $('#gm1', pane).value, appPassword: $('#gm2', pane).value });
+            if (!r.ok) return msg(false, r.error);
+            done(r); toast('Gmail connected. Check ' + r.sentTo + ' for the test email.', 'success'); draw();
+          } catch (err) { msg(false, err.message); }
+        });
+      };
+      const t = $('#mailTest', pane);
+      if (t) t.onclick = () => busy(t, async () => {
+        try {
+          const r = await API.post('/api/admin/email/test', { to: $('#gmTo', pane).value });
+          if (r.ok) toast('Test email sent to ' + r.sentTo + '. Check the inbox and Spam.', 'success'); else toast(r.error, 'error');
+        } catch (err) { toast(err.message, 'error'); }
+      });
+      const off = $('#mailOff', pane);
+      if (off) off.onclick = async () => {
+        if (!(await confirmBox({ title: 'Disconnect Gmail?', body: 'CampusFlow will stop emailing codes and notices until you connect an account again.', ok: 'Disconnect', danger: true }))) return;
+        busy(off, async () => { done(await API.del('/api/admin/email')); draw(); });
+      };
+    };
+    draw();
+  }
+
+  /* ================================================================ account (+ email setup for head registrar) */
+  defineRoute('/account', async (params, q) => {
+    const head = S.user.role === 'head';
+    let activeTab = head && q && q.tab === 'email' ? 'email' : 'account';
+    const main = frame('Account & settings');
     const u = S.user;
     const pref = App.store('cf_theme') || 'system';
-    main.innerHTML = `<div class="page narrow stack" style="--gap:1.25rem">
-      <div class="page-head" style="margin-bottom:0"><div><h1>Account</h1></div></div>
+    let emailStatus = null;
+    if (head) { try { emailStatus = await API.get('/api/admin/email'); } catch (e) { emailStatus = null; } }
+
+    const accountBody = `
       <div class="card"><div class="row"><span class="avatar" style="width:56px;height:56px;font-size:1.1rem">${esc(App.initials(u.name))}</span>
         <div><h2>${esc(u.name)}</h2><p class="muted">${esc(u.loginId)}${u.program ? ' — ' + esc(u.program) : ''}${u.yearLevel ? ', year ' + u.yearLevel : ''}</p></div></div>
         ${u.email ? `<dl class="kv" style="margin-top:1rem"><dt>Email</dt><dd>${esc(u.email)}</dd></dl>` : ''}</div>
@@ -113,10 +186,29 @@
         <p class="small muted" style="margin:.3rem 0 .8rem">Get a pop-up a day before and on the day of your appointment, even when this tab is in the background. Reminders always appear in the bell too.</p>
         <div id="pushState"></div></div>
       ${API.demo ? `<div class="card"><h3>Live preview data</h3><p class="small muted" style="margin:.3rem 0 .8rem">This preview keeps its data in your browser. Reset it to start over with fresh demo data.</p><button class="btn btn-danger" id="resetDemo">${ico('refresh')}Reset demo data</button></div>` : ''}
-      <button class="btn btn-lg" data-act="logout">${ico('logout')}Sign out</button>
+      <button class="btn btn-lg" data-act="logout">${ico('logout')}Sign out</button>`;
+
+    main.innerHTML = `<div class="page narrow stack" style="--gap:1.25rem">
+      <div class="page-head" style="margin-bottom:0"><div><h1>Account and settings</h1>${head ? '<p>Manage your profile, notifications, appearance, and CampusFlow’s Gmail sender.</p>' : ''}</div></div>
+      ${head ? `<div class="tabs" role="tablist" aria-label="Account and settings">
+        <button class="tab ${activeTab === 'account' ? 'active' : ''}" role="tab" data-tab="account" aria-selected="${activeTab === 'account'}">${ico('user')}Account</button>
+        <button class="tab ${activeTab === 'email' ? 'active' : ''}" role="tab" data-tab="email" aria-selected="${activeTab === 'email'}">${ico('mail')}Email setup${emailStatus && !emailStatus.connected ? '<span class="tab-count">!</span>' : ''}</button>
+      </div>
+      <div class="tab-pane stack ${activeTab === 'account' ? '' : 'hidden'}" id="pane-account" role="tabpanel" style="--gap:1.25rem">${accountBody}</div>
+      <div class="tab-pane stack ${activeTab === 'email' ? '' : 'hidden'}" id="pane-email" role="tabpanel" style="--gap:1.25rem"></div>` : accountBody}
     </div>`;
+
+    if (head) {
+      renderEmailSetup($('#pane-email', main), emailStatus);
+      $$('.tab', main).forEach((t) => (t.onclick = () => {
+        activeTab = t.dataset.tab;
+        $$('.tab', main).forEach((x) => { const on = x === t; x.classList.toggle('active', on); x.setAttribute('aria-selected', on); });
+        $$('.tab-pane', main).forEach((p) => { const on = p.id === 'pane-' + activeTab; p.classList.toggle('hidden', !on); if (on) { p.classList.remove('pane-in'); void p.offsetWidth; p.classList.add('pane-in'); } });
+      }));
+    }
+
     drawNotify();
-    $$('#themeChoice input').forEach((i) => (i.onchange = () => { App.store('cf_theme', i.value); App.applyTheme(i.value); App.renderThemeBtn(); }));
+    $$('#themeChoice input').forEach((i) => (i.onchange = () => { App.setTheme(i.value); }));
     const pf = $('#pwForm');
     if (pf) pf.onsubmit = (e) => {
       e.preventDefault();
@@ -138,4 +230,7 @@
     const rd = $('#resetDemo');
     if (rd) rd.onclick = async () => { if (await App.confirmBox({ title: 'Reset demo data?', body: 'Everything you did in this preview will be erased.', ok: 'Reset', danger: true })) API.resetDemo(); };
   });
+
+  /* the old Email setup address now lands on the merged page */
+  defineRoute('/r/email', () => App.go(S.user.role === 'head' ? '/account?tab=email' : '/account'), { role: 'staff' });
 })();
