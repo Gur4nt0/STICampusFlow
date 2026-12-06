@@ -80,7 +80,10 @@ try {
    3. this computer's Wi-Fi address (local use) */
 const lanIp = (() => {
   const nets = require('node:os').networkInterfaces();
-  const n = Object.values(nets).flat().find((x) => x && x.family === 'IPv4' && !x.internal);
+  // skip self-assigned 169.254.x.x addresses (unused Windows hotspot/virtual adapters)
+  const all = Object.values(nets).flat().filter((x) => x && x.family === 'IPv4' && !x.internal && !x.address.startsWith('169.254.'));
+  // prefer real home/hotspot ranges; phone hotspots are usually 192.168.x.x or 172.20.10.x (iPhone)
+  const n = all.find((x) => /^(192\.168\.|172\.(1[6-9]|2\d|3[01])\.|10\.)/.test(x.address)) || all[0];
   return n ? n.address : 'localhost';
 })();
 const HOSTED = !!(process.env.RENDER || process.env.RAILWAY_ENVIRONMENT || process.env.FLY_APP_NAME || process.env.HOSTED);

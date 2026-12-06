@@ -1,4 +1,4 @@
-# STI CampusFlow v2 — Registrar Document Request & Appointment System
+﻿# STI CampusFlow v2 — Registrar Document Request & Appointment System
 
 Rebuilt from the ASP.NET version into a plain **HTML + CSS + JavaScript** front end, a
 **Node.js** backend and a **SQLite** database — with every item from the team's feedback
@@ -80,7 +80,7 @@ Typing a new `@…sti.edu.ph` email in the picker creates a new student, so you 
 | --- | --- |
 | **1.** Paid docs (Good Moral, Form 137 & 138) need a payslip with the doc types, registrar's name and signature | Every request with a fee gets a printable **Payment slip** (order of payment) listing codes, copies, unit fees and total, with the **registrar's name, title and signature** and a **QR code**. Student pays at the Cashier, then **uploads the OR number + a photo of the receipt**. Registrar checks it (*Payment is correct* / *Not accepted* with a reason). Paid documents can't be marked ready until the payment is confirmed. **Form 138** was added to the catalogue. The head registrar draws the signature once under **Slip signature**; it prints on every payment slip and claim slip. |
 | **2.** Notify a day before, "make sure you come at the exact time" | Automatic reminders **24 hours before** and **2 hours before** each appointment (in the bell, as a toast, and as a **browser pop-up** if the student turns it on). |
-| **2.** Typhoon: students think the office is closed too | Registrar → **Closures & notices** → *Classes suspended, office open*. Every student booked that day is notified that the office **is open** and their appointment stays (they may also move it for free). The day shows a warning dot on the calendar and a notice on the claiming board. *Office closed* is also available for holidays — booked students are asked to pick a new time at no penalty. |
+| **2.** Typhoon: students think the office is closed too | Registrar → **Closures & announcements** → *Classes suspended, office open*. Every student booked that day is notified that the office **is open** and their appointment stays (they may also move it for free). The day shows a warning dot on the calendar and a notice on the claiming board. *Office closed* is also available for holidays — booked students are asked to pick a new time at no penalty. |
 | **3.** Side announcements with who's claiming, by student number | **Claiming board** on the right side of every page (its own tab on phones): *"02000•••456 — Good Moral Certificate — 2:30 PM"*, with the student's own row highlighted as **You**, crossed out once claimed, plus seats left per window and registrar announcements. Middle digits are hidden for privacy (set `maskStudentNumbers: false` in `backend/config.js` to show full numbers). |
 
 ### Design

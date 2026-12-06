@@ -38,6 +38,35 @@
         </div>
       </div>`;
   }
+  /* ---------- pop-up version of the board, opened from the top bar */
+  let panel = null;
+  const boardPanelOpen = () => !!panel;
+  function closeBoardPanel() {
+    if (!panel) return;
+    panel.remove(); panel = null;
+    const b = document.getElementById('boardBtn'); if (b) b.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('click', outside, true);
+    document.removeEventListener('keydown', onKey);
+  }
+  function outside(e) { if (panel && !panel.contains(e.target) && !e.target.closest('#boardBtn')) closeBoardPanel(); }
+  function onKey(e) { if (e.key === 'Escape') { closeBoardPanel(); const b = document.getElementById('boardBtn'); if (b) b.focus(); } }
+  function toggleBoardPanel() {
+    if (panel) return closeBoardPanel();
+    const anchor = document.querySelector('.board-anchor'); if (!anchor) return App.go('/board');
+    App.closeNotifPanel();
+    panel = document.createElement('div');
+    panel.className = 'board-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Claiming today');
+    anchor.appendChild(panel);
+    document.getElementById('boardBtn').setAttribute('aria-expanded', 'true');
+    setTimeout(() => { document.addEventListener('click', outside, true); document.addEventListener('keydown', onKey); }, 0);
+    renderBoard(panel, { compact: true });
+    panel.addEventListener('click', (e) => { if (e.target.closest('a')) closeBoardPanel(); });
+  }
+  App.toggleBoardPanel = toggleBoardPanel;
+  App.closeBoardPanel = closeBoardPanel;
+  App.boardPanelOpen = boardPanelOpen;
   App.API_board = () => API.get('/api/board');
   App.renderBoard = renderBoard;
 })();

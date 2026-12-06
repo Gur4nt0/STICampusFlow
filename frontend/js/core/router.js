@@ -21,7 +21,7 @@
   async function route() {
     const path = currentPath();
     const q = Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
-    App.closeNotifPanel();
+    App.closeNotifPanel(); if (App.closeBoardPanel) App.closeBoardPanel();
     if (!S.cfg) S.cfg = await API.get('/api/config').catch(() => null);
     if (S.user === null) {
       try { const me = await API.get('/api/me'); S.user = me.user; S.unread = me.unread; App.startPolling(); } catch (e) { S.user = false; }
@@ -67,7 +67,8 @@
     const a = e.target.closest('[data-act]');
     if (!a) return;
     if (a.dataset.act === 'theme') App.toggleTheme();
-    if (a.dataset.act === 'notif') { e.preventDefault(); App.toggleNotifPanel(); }
+    if (a.dataset.act === 'notif') { e.preventDefault(); App.closeBoardPanel(); App.toggleNotifPanel(); }
+    if (a.dataset.act === 'board') { e.preventDefault(); App.toggleBoardPanel(); }
     if (a.dataset.act === 'logout') logout();
   });
   window.addEventListener('hashchange', route);
