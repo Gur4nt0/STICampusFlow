@@ -18,8 +18,8 @@ Check each site's current prices before choosing. Plans change often.
 ## Settings on a host
 On your own computer, settings come from `.env`; add the variables you need there. On Render/Railway/Fly,
 `.env` is **not** uploaded (it is in `.gitignore`); type the same variables in the host's
-Environment settings instead. The front end and API are served from the same address there,
-so `API_URL`, `FRONTEND_URL` and `CORS_ORIGINS` can stay unset.
+Environment settings instead. The web app and API are always served together by the one
+Node server, so there is nothing extra to connect.
 
 ## Step 0 — Put the project on GitHub (both Render and Railway need this)
 
@@ -90,7 +90,7 @@ and office notices. Until this is set up, the messages print in the server conso
    are not offered until this is on.
 3. Go to **Google Account → Security → App passwords**, choose **Mail**, and copy
    the 16-character code it shows.
-4. Set these two environment variables on your host (or edit `gmail` in `backend/config.js`):
+4. Set these two environment variables on your host (or edit `gmail` in `shared/config.js`):
 
 ```
 GMAIL_USER=registrar.campusflow@gmail.com
@@ -118,7 +118,7 @@ nothing is delivered there until the code is entered, so a mistyped address cann
 leak someone's appointment details.
 
 Gmail limits a free account to roughly 500 messages a day. For a whole campus,
-move to Google Workspace or a mail service later; only `backend/core/mailer.js` changes.
+move to Google Workspace or a mail service later; only `server/mailer.js` changes.
 
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Gmail account and App Password used to send notices (see above). | not set, so notices print in the console |
 | `EMAIL_NOTIFICATIONS` | Set to `off` to stop sending email. | on |

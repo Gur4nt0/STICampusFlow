@@ -17,7 +17,7 @@ function createSqliteRepo(file) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-  db.exec(fs.readFileSync(path.join(__dirname, '..', 'database', 'schema.sql'), 'utf8'));
+  db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
   // upgrade older databases in place
   const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   for (const [col, decl] of [['notify_email', 'TEXT'], ['notify_pending', 'TEXT'], ['notify_code', 'TEXT'],

@@ -2,9 +2,11 @@
 /* ---------- base */
 *, *::before, *::after { box-sizing: border-box; }
 :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 72px); -webkit-text-size-adjust: 100%; }
+/* Fluid base size: ~15px on small laptops, 16px around 1366px, up to 18px on large monitors.
+   Everything sized in rem (text, spacing, cards) scales with the screen. */
+html { font-size: clamp(15px, 11.5px + 0.34vw, 18px); scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 72px); -webkit-text-size-adjust: 100%; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
 h1 { font-size: clamp(1.55rem, 1.2rem + 1.4vw, 2.1rem); font-weight: 700; }
 h2 { font-size: 1.3rem; font-weight: 700; }

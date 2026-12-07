@@ -38,10 +38,10 @@
     root.innerHTML = `
       <aside class="sidebar" aria-label="Main">
         <a class="brand" href="#${homePath}"><span class="brand-mark">CF</span><span><span class="brand-name">CampusFlow</span><br><span class="brand-sub">${esc(S.cfg ? S.cfg.campusName : 'STI College')}</span></span></a>
-        ${!isStaff() ? `<a class="btn btn-accent nav-cta" href="#/new">${ico('plus')}Request a document</a>` : ''}
-        ${nav.filter((n) => !n.cta && (!n.headOnly || S.user.role === 'head')).map((n) => `<a class="nav-link ${active(n.path) ? 'active' : ''}" href="#${n.path}">${ico(n.icon)}<span>${esc(n.label)}</span>${n.badge ? badge : ''}</a>`).join('')}
+        ${!isStaff() ? `<a class="btn btn-accent nav-cta" href="#/new" title="Request a document">${ico('plus')}<span>Request a document</span></a>` : ''}
+        ${nav.filter((n) => !n.cta && (!n.headOnly || S.user.role === 'head')).map((n) => `<a class="nav-link ${active(n.path) ? 'active' : ''}" href="#${n.path}" title="${esc(n.label)}">${ico(n.icon)}<span>${esc(n.label)}</span>${n.badge ? badge : ''}</a>`).join('')}
         <div class="sidebar-foot">
-          <button class="nav-link" style="background:none;border:0;cursor:pointer;width:100%;text-align:left" data-act="logout">${ico('logout')}<span>Sign out</span></button>
+          <button class="nav-link" style="background:none;border:0;cursor:pointer;width:100%;text-align:left" data-act="logout" title="Sign out">${ico('logout')}<span>Sign out</span></button>
         </div>
       </aside>
       <div class="main" id="mainCol">

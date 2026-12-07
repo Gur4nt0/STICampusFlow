@@ -36,10 +36,8 @@
 <body>
   <div id="root" class="shell no-chrome"><div class="loading">Loading CampusFlow…</div></div>
   <noscript><p style="padding:2rem">CampusFlow needs JavaScript turned on.</p></noscript>
-  <!-- Where the back end is (from .env → API_URL). Blank = same address as this page. -->
-  <script src="env.js"></script>
-  <!-- Shared business rules, served by the back end -->
-  <script>document.write('<script src="' + ((window.CAMPUSFLOW_ENV || {}).apiUrl || '') + '/core/logic.js"><\/script>');</script>
+  <!-- Shared business rules (shared/logic.js), the same code the server runs -->
+  <script src="/shared/logic.js"></script>
   <script src="js/vendor/qrcode.js"></script>
   <!-- Core (helpers, UI, router) — load first -->
   <script src="js/core/api.js"></script>

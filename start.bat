@@ -12,7 +12,7 @@ if errorlevel 1 (
 echo Starting STI CampusFlow...
 echo Keep this window open while you use the system.
 start "" http://localhost:3000
-node --disable-warning=ExperimentalWarning backend\server.js
+node --disable-warning=ExperimentalWarning server\server.js
 echo.
 echo The system stopped.
 pause

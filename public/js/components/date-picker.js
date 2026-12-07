@@ -66,7 +66,7 @@
       try { slotsData = await API.get(`/api/slots?date=${date}${exclude ? '&exclude=' + exclude : ''}`); }
       catch (e) { slotEl.innerHTML = `<p>${esc(e.message)}</p>`; return; }
       drawSlots();
-      if (window.innerWidth < 1024) slotEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (window.innerWidth < 900) slotEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     function slotBtn(s) {
       const meter = s.capacity <= 12 ? `<div class="seats">${Array.from({ length: s.capacity }, (_, i) => `<i class="${i < s.booked ? 'taken' : ''}"></i>`).join('')}</div>` : '';

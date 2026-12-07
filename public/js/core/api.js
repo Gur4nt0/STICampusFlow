@@ -8,21 +8,17 @@
   'use strict';
   const DEMO = !!window.CAMPUSFLOW_DEMO;
 
-  // Back-end address from env.js (made from .env → API_URL).
-  // Blank means the back end is the same server that gave us this page.
-  const BASE = String((window.CAMPUSFLOW_ENV || {}).apiUrl || '').replace(/\/+$/, '');
-  const SAME = !BASE || BASE === location.origin;
-
+  // The API lives on the same server that gave us this page (server/server.js).
   async function serverCall(method, path, body) {
     let res;
     try {
-      res = await fetch((SAME ? '' : BASE) + path, {
-        method, credentials: SAME ? 'same-origin' : 'include',
+      res = await fetch(path, {
+        method, credentials: 'same-origin',
         headers: body ? { 'Content-Type': 'application/json', 'X-Requested-With': 'CampusFlow' } : { 'X-Requested-With': 'CampusFlow' },
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (e) {
-      const err = new Error(`Can't reach the CampusFlow server${SAME ? '' : ' at ' + BASE}. Make sure it is running (node backend/server.js) and that this address is allowed in .env (FRONTEND_URL / CORS_ORIGINS).`);
+      const err = new Error("Can't reach the CampusFlow server. Make sure it is running (npm start or node server/server.js).");
       err.status = 0; throw err;
     }
     let data = null;
@@ -68,7 +64,6 @@
 
   window.API = {
     demo: DEMO,
-    base: BASE,
     call: (method, path, body) => (DEMO ? demoCall(method, path, body) : serverCall(method, path, body)),
     get: (p) => window.API.call('GET', p),
     post: (p, b) => window.API.call('POST', p, b || {}),
