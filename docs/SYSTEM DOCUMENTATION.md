@@ -40,20 +40,25 @@ Three layers, kept apart:
 
 | Layer   | Files | Responsible for |
 |---------|-------|-----------------|
-| Server  | `backend/server.js` | HTTP, static files, sessions, password hashing, email setup endpoints, QR signing |
-| Logic   | `backend/core/logic.js`, `backend/core/mailer.js`, `backend/core/seed.js` | Every rule about requests, slots, statuses, notices. No HTTP, no SQL |
-| Storage | `backend/core/repo-sqlite.js`, `backend/core/repo-memory.js`, `backend/database/schema.sql` | Reading and writing rows. No rules |
+| Server  | `server/server.js` | HTTP, static files, sessions, password hashing, email setup endpoints, QR signing |
+| Logic   | `shared/logic.js`, `server/mailer.js`, `shared/seed.js` | Every rule about requests, slots, statuses, notices. No HTTP, no SQL |
+| Storage | `server/db/repo-sqlite.js`, `shared/repo-memory.js`, `server/db/schema.sql` | Reading and writing rows. No rules |
 
 The logic layer never touches the database directly; it calls a repository passed
 into it. That is why there are two: `repo-sqlite.js` is real, `repo-memory.js` holds
-the same data in plain objects so `backend/tools/build-preview.js` can compile the whole
+the same data in plain objects so `scripts/build-preview.js` can compile the whole
 system into one offline HTML file.
 
+Folders follow where the code runs: `server/` is Node-only, `public/` is browser-only,
+and `shared/` runs in both (the server `require`s it; the browser loads
+`/shared/logic.js` from the same server). Front end and back end are one app on one
+address, so there is no CORS setup and no separate API URL.
+
 The front end is plain scripts with no framework, organised in folders:
-`frontend/js/core/` (routing, page frame, theming, icons, notifications),
-`frontend/js/components/` (calendar, claiming board, slips, password fields) and
-`frontend/js/pages/` (one file per screen, grouped into `auth`, `common`, `student`,
-`registrar`, `slips`). CSS follows the same split under `frontend/css/`. Navigation is hash-based, so the app is one
+`public/js/core/` (routing, page frame, theming, icons, notifications),
+`public/js/components/` (calendar, claiming board, slips, password fields) and
+`public/js/pages/` (one file per screen, grouped into `auth`, `common`, `student`,
+`registrar`, `slips`). CSS follows the same split under `public/css/`. Navigation is hash-based, so the app is one
 page that never reloads.
 
 ## 3. Running the system
@@ -64,20 +69,20 @@ Linux). The browser opens at `http://localhost:3000`. Keep the console window op
 The only requirement is Node.js 22 or newer, because `node:sqlite` arrived in that
 version. If Node is missing, the launcher opens the download page.
 
-On first run the system creates `data/campusflow.db`, applies `backend/database/schema.sql`,
+On first run the system creates `data/campusflow.db`, applies `server/db/schema.sql`,
 and seeds 44 accounts, 11 documents, slots for 45 days, and requests in every status.
 It also writes `data/.slip-secret`, the key that signs QR links.
 
 | Setting | Value | Where |
 |---|---|---|
-| Port | 3000 | `backend/config.js` or `PORT` |
-| Office hours | 08:00–17:00, lunch 12:00–13:00 | `backend/config.js` |
-| Slot length | 60 minutes | `backend/config.js` |
-| Students per slot | 8 | `backend/config.js` or the registrar's calendar |
-| Booking window | 45 days ahead, 2 hours minimum lead | `backend/config.js` |
-| Open requests per student | 3 | `backend/config.js` |
-| Grace period | 30 minutes after the window closes | `backend/config.js` |
-| Reminders | 24 hours and 2 hours before | `backend/config.js` |
+| Port | 3000 | `shared/config.js` or `PORT` |
+| Office hours | 08:00–17:00, lunch 12:00–13:00 | `shared/config.js` |
+| Slot length | 60 minutes | `shared/config.js` |
+| Students per slot | 8 | `shared/config.js` or the registrar's calendar |
+| Booking window | 45 days ahead, 2 hours minimum lead | `shared/config.js` |
+| Open requests per student | 3 | `shared/config.js` |
+| Grace period | 30 minutes after the window closes | `shared/config.js` |
+| Reminders | 24 hours and 2 hours before | `shared/config.js` |
 | Demo data | on | `SEED_MODE=minimal` turns it off |
 
 To start clean: stop the server, delete the `data` folder. For real use, run with
@@ -205,7 +210,7 @@ A 4-second cooldown sits between test sends.
 
 ### How the mail is sent
 
-`backend/core/mailer.js` speaks SMTP directly over `node:tls`. It connects to
+`server/mailer.js` speaks SMTP directly over `node:tls`. It connects to
 `smtp.gmail.com` on port 465, authenticates with AUTH LOGIN, and sends a multipart
 message with plain-text and HTML versions styled in navy and yellow.
 
@@ -251,7 +256,7 @@ it must be replayed to Gmail and cannot be hashed.
 
 ## 9. The database
 
-One SQLite file, `data/campusflow.db`, built from `backend/database/schema.sql`. Ten tables.
+One SQLite file, `data/campusflow.db`, built from `server/db/schema.sql`. Ten tables.
 
 | Table | Holds | Notable columns |
 |---|---|---|
@@ -332,7 +337,7 @@ JSON throughout. Writes require `X-Requested-With: CampusFlow`. Roles checked pe
 | `POST`, `DELETE /api/announcements` | Sidebar notices |
 | `GET`, `POST /api/settings` | Registrar name, title, signature |
 
-**Email setup (head only)** — in `backend/server.js`, because these touch the file system
+**Email setup (head only)** — in `server/server.js`, because these touch the file system
 and the mail transport rather than the database.
 
 | Method and path | Purpose |
@@ -351,22 +356,22 @@ Front-end code is split into folders (see README section 3).
 
 | File | Lines | What it holds |
 |---|---|---|
-| `backend/core/logic.js` | 789 | Every rule: status path, slot availability, fee totals, reminders, all API routes except email setup. Read this first |
-| `frontend/js/pages/registrar/` | 456 | Registrar screens: dashboard (with header), queue, request review, claiming list, closures, announcements, signature pad, email setup |
-| `frontend/js/pages/student/` | 329 | Student screens: home, request wizard, my requests, request detail (pay, move, cancel) |
-| `frontend/js/pages/auth/, common/, slips/` | 658 | Sign in, create account, account, notifications page, board page, slip pages |
-| `frontend/js/core/` | 563 | api client, helpers + icons, toasts/modals, layout (auto-hiding header), notifications + bell dropdown, router + sign-out confirmation |
-| `frontend/js/components/` | 456 | Calendar picker (past days red), claiming board, slips, request widgets, password eye + strength meter |
-| `frontend/css/ (19 files)` | 624 | The visual design, split into base, layout, components, pages, responsive, print |
-| `backend/server.js` | 288 | HTTP, static files, sessions, PBKDF2, QR signing, email setup endpoints, App Password encryption |
-| `backend/core/repo-sqlite.js` | 158 | Every SQL statement; also migrates older databases on startup |
-| `backend/core/seed.js` | 154 | Demo and minimal seeding |
-| `backend/database/schema.sql` | 138 | The ten tables and their constraints |
-| `backend/core/repo-memory.js` | 135 | Same interface backed by objects, for the offline preview |
-| `backend/core/mailer.js` | 130 | SMTP client, email template, friendly error messages |
-| `backend/config.js` | 74 | Every setting |
-| `frontend/index.html` | 76 | The single page everything renders into |
-| `backend/tools/build-preview.js` | 27 | Compiles the system into one offline HTML file |
+| `shared/logic.js` | 789 | Every rule: status path, slot availability, fee totals, reminders, all API routes except email setup. Read this first |
+| `public/js/pages/registrar/` | 456 | Registrar screens: dashboard (with header), queue, request review, claiming list, closures, announcements, signature pad, email setup |
+| `public/js/pages/student/` | 329 | Student screens: home, request wizard, my requests, request detail (pay, move, cancel) |
+| `public/js/pages/auth/, common/, slips/` | 658 | Sign in, create account, account, notifications page, board page, slip pages |
+| `public/js/core/` | 563 | api client, helpers + icons, toasts/modals, layout (auto-hiding header), notifications + bell dropdown, router + sign-out confirmation |
+| `public/js/components/` | 456 | Calendar picker (past days red), claiming board, slips, request widgets, password eye + strength meter |
+| `public/css/ (19 files)` | 624 | The visual design, split into base, layout, components, pages, responsive, print |
+| `server/server.js` | 288 | HTTP, static files, sessions, PBKDF2, QR signing, email setup endpoints, App Password encryption |
+| `server/db/repo-sqlite.js` | 158 | Every SQL statement; also migrates older databases on startup |
+| `shared/seed.js` | 154 | Demo and minimal seeding |
+| `server/db/schema.sql` | 138 | The ten tables and their constraints |
+| `shared/repo-memory.js` | 135 | Same interface backed by objects, for the offline preview |
+| `server/mailer.js` | 130 | SMTP client, email template, friendly error messages |
+| `shared/config.js` | 74 | Every setting |
+| `public/index.html` | 76 | The single page everything renders into |
+| `scripts/build-preview.js` | 27 | Compiles the system into one offline HTML file |
 | `start.bat`, `start.sh` | — | Launchers that check for Node and open the browser |
 
 Also present: `Dockerfile`, `render.yaml`, `.dockerignore` for hosting; `README.md`
@@ -434,7 +439,7 @@ encrypted App Password and the key that decrypts it.
   school-domain sender with SPF and DKIM records, which needs STI's IT department.
 - **Gmail sending uses port 465 only.** A network blocking that port breaks email.
   STARTTLS on port 587 would allow Outlook, Brevo and most relays — roughly fifteen
-  lines in `backend/core/mailer.js`.
+  lines in `server/mailer.js`.
 - **A free Gmail account caps at ~500 messages a day.** Fine for one office.
 - **Receipt images are stored as data URLs in the database**, which keeps deployment
   simple but grows the file. Real installations should use disk or object storage.
@@ -442,7 +447,7 @@ encrypted App Password and the key that decrypts it.
 - **No password reset by email.** The 6-digit code machinery already exists and could
   be reused for it.
 - **Sessions are held in memory**, so a restart signs everyone out.
-- **Three demo staff accounts share a password hash.** `backend/core/seed.js` computes
+- **Three demo staff accounts share a password hash.** `shared/seed.js` computes
   `staffHash` once for `REG-001`, `REG-002`, `REG-003`. They share a password anyway,
   so nothing new leaks, but unique salts exist to hide exactly that. Calling `hash()`
   separately for each is a one-line fix.

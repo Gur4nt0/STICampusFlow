@@ -1,18 +1,51 @@
-/* responsive.css — Tablet and phone layout (load after everything else) */
-/* ==========================================================================
-   Responsive: tablet and phone (feedback: "diko maopen sa phone")
+/* responsive.css — Layout tiers (load after everything else)
+   ≥ 1024px      full sidebar (width grows with the screen)
+   768–1023px   small laptop / tablet: compact icon sidebar, labels show on hover
+   ≤ 767px      phone: bottom tab bar
    ========================================================================== */
 @media (max-width: 1279px) {
-  .shell.has-rail { grid-template-columns: 240px minmax(0, 1fr); }
+  .shell.has-rail { grid-template-columns: var(--side-w) minmax(0, 1fr); }
   .shell .rail { display: none; }
 }
-@media (max-width: 1023px) {
+
+/* ---------- compact sidebar on small laptops and half-screen windows (768–1023px) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .shell, .shell.has-rail { --side-w: 4.75rem; }
+  .sidebar { padding: 1rem .6rem; align-items: stretch; }
+  .brand { justify-content: center; padding: .25rem 0 1rem; }
+  .brand > span:not(.brand-mark) { display: none; }
+  .nav-link { justify-content: center; padding: .75rem 0; }
+  .nav-link:hover { transform: none; }
+  .nav-link > span:not(.nav-badge) { display: none; }
+  .nav-link.active::before { left: -.6rem; }
+  .nav-badge { position: absolute; top: 2px; right: 4px; margin: 0; padding: 0 5px; font-size: .65rem; }
+  .nav-cta { padding: .6rem 0; justify-content: center; margin: .25rem 0 .75rem; }
+  .nav-cta > span { display: none; }
+}
+
+/* ---------- narrower windows: stack two-column panels and give queue filters breathing room */
+@media (max-width: 899px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .auth { grid-template-columns: minmax(0, 1fr); min-height: auto; }
+  .auth-art { padding: 1.75rem 1.25rem 2.25rem; }
+  .auth-art .ticket-demo { display: none; }
+  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filters .q { grid-column: 1 / -1; }
+  #qBody .table-wrap { display: none !important; }
+  #qBody .list { display: grid !important; }
+}
+@media (max-width: 859px) {
+  .who, .user-chip .who { display: none; }
+}
+
+/* ---------- phones: bottom tab bar replaces the sidebar */
+@media (max-width: 767px) {
   .shell, .shell.has-rail { grid-template-columns: minmax(0, 1fr); }
   .sidebar { display: none; }
   .mobile-brand { display: flex; align-items: center; gap: .55rem; text-decoration: none; color: var(--text); }
   .mobile-brand .brand-mark { width: 34px; height: 34px; font-size: .9rem; }
   .mobile-brand b { font: 700 1.02rem var(--font-head); }
-  .topbar-title, .who { display: none; }
+  .topbar-title { display: none; }
   .main { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 24px -16px rgba(0,0,0,.4); }
   .tabbar a { display: grid; justify-items: center; gap: 2px; padding: 5px 2px; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: .7rem; font-weight: 700; position: relative; }
@@ -21,13 +54,8 @@
   .tabbar a.cta svg { background: var(--accent); color: #1A1A1A; border-radius: 10px; padding: 3px; width: 30px; height: 30px; margin-top: -4px; }
   .summary-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .toasts { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  .split { grid-template-columns: minmax(0, 1fr); }
-  .auth { grid-template-columns: minmax(0, 1fr); }
-  .auth-art { padding: 1.75rem 1.25rem 2.25rem; }
-  .auth-art .ticket-demo { display: none; }
 }
 @media (max-width: 700px) {
-  body { font-size: 15.5px; }
   .grid-2, .grid-3, .form-grid { grid-template-columns: minmax(0, 1fr); }
   .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .filters .q { grid-column: 1 / -1; }

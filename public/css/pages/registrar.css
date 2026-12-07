@@ -1,8 +1,13 @@
 /* pages/registrar.css — Registrar: stats, bar charts, table, filters, key-value list, signature pad */
 /* ---------- stats (registrar) */
-.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .8rem; }
+/* Cards share each row evenly, so a short last row stretches instead of leaving empty slots.
+   The container query picks how many fit per row from the space actually available. */
+.stats { container-type: inline-size; display: flex; flex-wrap: wrap; gap: .8rem; }
+.stats > .stat { flex: 1 1 calc(25% - .8rem); min-width: 10rem; }
+@container (min-width: 76rem) { .stats > .stat { flex-basis: calc(12% - .8rem); min-width: 8.5rem; } }
+@container (max-width: 34rem) { .stats > .stat { flex-basis: calc(50% - .8rem); min-width: 0; } }
 .stat { padding: 1rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-card); text-decoration: none; color: inherit; display: grid; gap: .15rem; }
-.stat b { font: 800 1.8rem/1.1 var(--font-head); font-variant-numeric: tabular-nums; }
+.stat b { font: 800 clamp(1.35rem, 1.15rem + .5vw, 1.8rem)/1.1 var(--font-head); font-variant-numeric: tabular-nums; }
 .stat span { font-size: .85rem; color: var(--muted); font-weight: 700; }
 .stat.alert { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); background: color-mix(in srgb, var(--warn-soft) 60%, var(--surface)); }
 .bars { display: grid; gap: .45rem; }

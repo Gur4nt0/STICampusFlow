@@ -3,7 +3,7 @@
    Every notification a student sees in the app is also sent to their school
    email. Written with Node's own TLS support, so there is nothing to install.
    It talks to smtp.gmail.com on port 465 and signs in with the App Password
-   from config.js. The Gmail account's real password is never used.
+   from shared/config.js. The Gmail account's real password is never used.
    ========================================================================== */
 const tls = require('node:tls');
 const crypto = require('node:crypto');
